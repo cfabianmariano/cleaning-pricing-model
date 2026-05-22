@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cleaning Cost Model — Pricing Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0a0f1e;
+    --navy2: #111827;
+    --navy3: #1a2236;
+    --card: #141c2e;
+    --card2: #1e2a40;
+    --accent: #00e5a0;
+    --accent2: #00b8ff;
+    --accent3: #f0a500;
+    --text: #f0f4ff;
+    --muted: #8899bb;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--navy);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ─── HERO ─── */
+  .hero {
+    background: linear-gradient(135deg, #0a0f1e 0%, #0d1a2e 50%, #091420 100%);
+    padding: 80px 24px 60px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -120px; left: 50%; transform: translateX(-50%);
+    width: 700px; height: 400px;
+    background: radial-gradient(ellipse, rgba(0,229,160,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; right: -100px;
+    width: 400px; height: 400px;
+    background: radial-gradient(ellipse, rgba(0,184,255,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .badge-hero {
+    display: inline-block;
+    background: rgba(0,229,160,0.1);
+    border: 1px solid rgba(0,229,160,0.25);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 5px 16px;
+    border-radius: 20px;
+    margin-bottom: 24px;
+  }
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(32px, 5vw, 58px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    max-width: 720px;
+    margin: 0 auto 20px;
+  }
+  .hero h1 span { color: var(--accent); }
+  .hero p {
+    color: var(--muted);
+    max-width: 480px;
+    margin: 0 auto;
+    font-size: 16px;
+    font-weight: 300;
+  }
+  .hero-tags {
+    display: flex; flex-wrap: wrap; justify-content: center;
+    gap: 10px; margin-top: 32px;
+  }
+  .hero-tag {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 5px 14px;
+    border-radius: 20px;
+  }
+  .hero-tag strong { color: var(--text); font-weight: 500; }
+
+  /* ─── MAIN LAYOUT ─── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 28px;
+    padding: 40px 0 60px;
+  }
+  @media (max-width: 820px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ─── INPUTS PANEL ─── */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 28px 24px;
+    height: fit-content;
+    position: sticky;
+    top: 24px;
+  }
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-title::before {
+    content: '';
+    display: inline-block;
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+
+  .input-group { margin-bottom: 20px; }
+  .input-group:last-child { margin-bottom: 0; }
+  .input-sep {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 22px 0;
+  }
+  .group-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+    margin-top: 22px;
+  }
+  .slider-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 4px;
+  }
+  .slider-label { font-size: 12px; color: var(--muted); flex: 1; }
+  .slider-val {
+    font-size: 13px; font-weight: 500; min-width: 50px;
+    text-align: right; color: var(--text);
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 2px 8px;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%; height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+    margin: 4px 0 0;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(0,229,160,0.4);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    border: none;
+  }
+  input[type=range]::-webkit-slider-runnable-track { border-radius: 2px; }
+
+  /* ─── RESULTS ─── */
+  .results-area {}
+
+  .model-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .model-badge {
+    background: var(--card);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .model-badge.a { border-top: 3px solid var(--accent2); }
+  .model-badge.b { border-top: 3px solid var(--accent3); }
+  .model-badge::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0.04;
+  }
+  .model-badge.a::after { background: var(--accent2); transform: translate(30px,-30px); }
+  .model-badge.b::after { background: var(--accent3); transform: translate(30px,-30px); }
+  .model-badge .mlabel {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 4px;
+  }
+  .model-badge.a .mlabel { color: var(--accent2); }
+  .model-badge.b .mlabel { color: var(--accent3); }
+  .model-badge .mtitle {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px; font-weight: 700; color: var(--text);
+    margin-bottom: 4px;
+  }
+  .model-badge .msub { font-size: 12px; color: var(--muted); }
+
+  /* KPI GRID */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .kpi-section {
+    background: var(--card);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 20px 20px 16px;
+  }
+  .kpi-section-title {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; margin-bottom: 16px;
+  }
+  .kpi-section.a .kpi-section-title { color: var(--accent2); }
+  .kpi-section.b .kpi-section-title { color: var(--accent3); }
+
+  .kpi-item { margin-bottom: 14px; }
+  .kpi-item:last-child { margin-bottom: 0; }
+  .kpi-name { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .kpi-value { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: var(--text); }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-left: 4px; font-family: 'DM Sans', sans-serif; font-weight: 400; }
+  .kpi-value.accent-a { color: var(--accent2); }
+  .kpi-value.accent-b { color: var(--accent3); }
+  .kpi-value.accent-g { color: var(--accent); }
+
+  /* FORMULA STRIP */
+  .formula-strip {
+    background: var(--card2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    margin-bottom: 20px;
+  }
+  .formula-strip-title {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 14px;
+  }
+  .formula-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .formula-col-label {
+    font-size: 11px; font-weight: 600; margin-bottom: 10px;
+  }
+  .formula-col-label.a { color: var(--accent2); }
+  .formula-col-label.b { color: var(--accent3); }
+  .formula-line {
+    font-family: 'DM Mono', 'Courier New', monospace;
+    font-size: 11.5px;
+    color: var(--muted);
+    background: rgba(0,0,0,0.25);
+    border-radius: 6px;
+    padding: 7px 10px;
+    margin-bottom: 6px;
+    line-height: 1.5;
+  }
+  .formula-line .hl { color: var(--accent); font-weight: 600; }
+  .formula-line .hl2 { color: var(--accent2); }
+  .formula-line .hl3 { color: var(--accent3); }
+
+  /* BARS */
+  .bars-card {
+    background: var(--card);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 22px 22px 18px;
+    margin-bottom: 20px;
+  }
+  .bars-card-title {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 20px;
+  }
+  .bars-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .bars-col-title {
+    font-size: 12px; font-weight: 500; margin-bottom: 14px;
+  }
+  .bars-col-title.a { color: var(--accent2); }
+  .bars-col-title.b { color: var(--accent3); }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .bar-row-label { font-size: 11px; color: var(--muted); min-width: 80px; }
+  .bar-track {
+    flex: 1; height: 8px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.35s cubic-bezier(.4,0,.2,1); }
+  .bar-pct { font-size: 11px; min-width: 36px; text-align: right; color: var(--muted); }
+
+  /* INSIGHT */
+  .insight-card {
+    background: linear-gradient(135deg, rgba(0,229,160,0.05), rgba(0,184,255,0.05));
+    border: 1px solid rgba(0,229,160,0.2);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    margin-bottom: 20px;
+  }
+  .insight-card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 700;
+    color: var(--accent); margin-bottom: 10px;
+  }
+  .insight-card p {
+    font-size: 13px; color: var(--muted); line-height: 1.7;
+  }
+  .insight-card p strong { color: var(--text); font-weight: 500; }
+
+  /* COMPARE ROW */
+  .compare-card {
+    background: var(--card);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 22px;
+    margin-bottom: 20px;
+  }
+  .compare-card-title {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 18px;
+  }
+  .compare-row {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
+  }
+  .compare-row-label { font-size: 12px; color: var(--muted); min-width: 120px; }
+  .compare-bars { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .compare-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .compare-bar-tag { font-size: 10px; font-weight: 600; min-width: 14px; }
+  .compare-bar-tag.a { color: var(--accent2); }
+  .compare-bar-tag.b { color: var(--accent3); }
+  .compare-track { flex: 1; height: 7px; background: rgba(255,255,255,0.07); border-radius: 3px; overflow: hidden; }
+  .compare-fill-a { height: 100%; background: var(--accent2); border-radius: 3px; transition: width 0.35s; }
+  .compare-fill-b { height: 100%; background: var(--accent3); border-radius: 3px; transition: width 0.35s; }
+  .compare-val { font-size: 12px; font-weight: 500; min-width: 60px; text-align: right; color: var(--text); }
+
+  /* FOOTER */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 24px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .footer a { color: var(--accent); text-decoration: none; }
+
+  /* TABS */
+  .tabs {
+    display: flex; gap: 6px; margin-bottom: 24px; flex-wrap: wrap;
+  }
+  .tab {
+    font-size: 12px; font-weight: 500;
+    padding: 7px 18px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+  .tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--navy);
+    font-weight: 600;
+  }
+
+  /* SCROLL HINT */
+  .scroll-hint {
+    display: none;
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  @media (max-width: 820px) { .scroll-hint { display: block; } }
+
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="badge-hero">Commercial Cleaning · Pricing Model</div>
+  <h1>Cost your contracts<br><span>before you sign them.</span></h1>
+  <p>Compara el modelo con empleados propios vs. subcontratación en tiempo real. Ajusta tus variables y protege tu margen.</p>
+  <div class="hero-tags">
+    <div class="hero-tag"><strong>Gross Profit</strong> · calculado en vivo</div>
+    <div class="hero-tag"><strong>EBITDA</strong> · ambos modelos</div>
+    <div class="hero-tag"><strong>Labor Burden</strong> · incluido</div>
+    <div class="hero-tag"><strong>Oficinas corporativas</strong></div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="main-grid">
+
+    <!-- ─── LEFT: INPUTS ─── -->
+    <aside class="panel">
+      <div class="panel-title">Variables del contrato</div>
+
+      <div class="group-label">Contrato base</div>
+      <div class="input-group">
+        <div class="slider-row">
+          <span class="slider-label">Wage base ($/hr)</span>
+          <span class="slider-val" id="wage-out">$17</span>
+        </div>
+        <input type="range" min="14" max="24" step="1" value="17" id="wage">
+      </div>
+      <div class="input-group">
+        <div class="slider-row">
+          <span class="slider-label">Horas / mes / contrato</span>
+          <span class="slider-val" id="hours-out">120 h</span>
+        </div>
+        <input type="range" min="40" max="300" step="10" value="120" id="hours">
+      </div>
+      <div class="input-group">
+        <div class="slider-row">
+          <span class="slider-label">Insumos (% sobre labor)</span>
+          <span class="slider-val" id="supplies-out">5%</span>
+        </div>
+        <input type="range" min="3" max="8" step="1" value="5" id="supplies">
+      </div>
+
+      <hr class="input-sep">
+      <div class="group-label">Modelo A — In-house</div>
+      <div class="input-group">
+        <div class="slider-row">
+          <span class="slider-label">Overhead propio (% labor)</span>
+          <span class="slider-val" id="oh-a-out">25%</span>
+        </div>
+        <input type="range" min="18" max="38" step="1" value="25" id="oh-a">
+      </div>
+      <div class="input-group">
+        <div class="slider-row">
+          <span class="slider-label">Markup</span>
+          <span class="slider-val" id="mk-a-out">32%</span>
+        </div>
+        <input type="range" min="20" max="55" step="1" value="32" id="mk-a">
+      </div>
+
+      <hr class="input-sep">
+      <div class="group-label">Modelo B — Subcontrato</div>
+      <div class="input-group">
+        <div class="slider-row">
+          <span class="slider-label">Overhead del sub (% base)</span>
+          <span class="slider-val" id="oh-sub-out">22%</span>
+        </div>
+        <input type="range" min="15" max="35" step="1" value="22" id="oh-sub">
+      </div>
+      <div class="input-group">
+        <div class="slider-row">
+          <span class="slider-label">Profit margin del sub</span>
+          <span class="slider-val" id="profit-sub-out">15%</span>
+        </div>
+        <input type="range" min="8" max="25" step="1" value="15" id="profit-sub">
+      </div>
+      <div class="input-group">
+        <div class="slider-row">
+          <span class="slider-label">Tu overhead (% COGS sub)</span>
+          <span class="slider-val" id="oh-b-out">10%</span>
+        </div>
+        <input type="range" min="5" max="18" step="1" value="10" id="oh-b">
+      </div>
+      <div class="input-group">
+        <div class="slider-row">
+          <span class="slider-label">Tu markup</span>
+          <span class="slider-val" id="mk-b-out">15%</span>
+        </div>
+        <input type="range" min="8" max="28" step="1" value="15" id="mk-b">
+      </div>
+    </aside>
+
+    <!-- ─── RIGHT: RESULTS ─── -->
+    <main>
+      <div class="scroll-hint">← Ajusta los inputs en el panel de arriba</div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="setTab('kpis')">KPIs</button>
+        <button class="tab" onclick="setTab('compare')">Comparación</button>
+        <button class="tab" onclick="setTab('bars')">Composición</button>
+        <button class="tab" onclick="setTab('formulas')">Fórmulas</button>
+      </div>
+
+      <!-- KPIs tab -->
+      <div id="tab-kpis">
+        <div class="model-header">
+          <div class="model-badge a">
+            <div class="mlabel">Modelo A</div>
+            <div class="mtitle">In-house</div>
+            <div class="msub">Empleados propios · burden en tu P&L</div>
+          </div>
+          <div class="model-badge b">
+            <div class="mlabel">Modelo B</div>
+            <div class="mtitle">Subcontrato</div>
+            <div class="msub">Proveedor absorbe burden + overhead</div>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-section a">
+            <div class="kpi-section-title">In-house · resultados</div>
+            <div class="kpi-item">
+              <div class="kpi-name">Costo laboral efectivo / hr</div>
+              <div class="kpi-value accent-a"><span id="a-labor-hr">—</span></div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-name">Revenue mensual</div>
+              <div class="kpi-value"><span id="a-rev">—</span></div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-name">Gross Profit</div>
+              <div class="kpi-value accent-g"><span id="a-gp">—</span> <span class="kpi-sub" id="a-gp-pct"></span></div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-name">EBITDA</div>
+              <div class="kpi-value accent-g"><span id="a-ebitda">—</span> <span class="kpi-sub" id="a-ebitda-pct"></span></div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-name">COGS</div>
+              <div class="kpi-value"><span id="a-cogs">—</span></div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-name">Overhead mensual</div>
+              <div class="kpi-value"><span id="a-oh">—</span></div>
+            </div>
+          </div>
+
+          <div class="kpi-section b">
+            <div class="kpi-section-title">Subcontrato · resultados</div>
+            <div class="kpi-item">
+              <div class="kpi-name">Costo sub all-in / hr</div>
+              <div class="kpi-value accent-b"><span id="b-sub-hr">—</span></div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-name">Revenue mensual</div>
+              <div class="kpi-value"><span id="b-rev">—</span></div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-name">Gross Profit</div>
+              <div class="kpi-value accent-g"><span id="b-gp">—</span> <span class="kpi-sub" id="b-gp-pct"></span></div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-name">EBITDA</div>
+              <div class="kpi-value accent-g"><span id="b-ebitda">—</span> <span class="kpi-sub" id="b-ebitda-pct"></span></div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-name">COGS (factura sub)</div>
+              <div class="kpi-value"><span id="b-cogs">—</span></div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-name">Tu overhead mensual</div>
+              <div class="kpi-value"><span id="b-oh">—</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="insight-card">
+          <div class="insight-card-title">← Lectura del modelo</div>
+          <p id="insight-text">Ajusta los sliders para ver el análisis comparativo en tiempo real.</p>
+        </div>
+      </div>
+
+      <!-- COMPARE tab -->
+      <div id="tab-compare" style="display:none">
+        <div class="compare-card">
+          <div class="compare-card-title">Comparación lado a lado</div>
+          <div id="compare-rows"></div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-card-title">¿Por qué la GP% baja en subcontrato?</div>
+          <p>El sub ya <strong>"consumió" parte del spread</strong> que en in-house era tu overhead. El proveedor internalizó el burden laboral (FICA, workers' comp, seguro) y su propio overhead antes de cotizarte. Por eso pagas más por hora — pero <strong>tu estructura de costos fijos colapsa</strong>: sin nómina directa, sin HR, sin equipment capex. El EBITDA% se sostiene o mejora.</p>
+        </div>
+      </div>
+
+      <!-- BARS tab -->
+      <div id="tab-bars" style="display:none">
+        <div class="bars-card">
+          <div class="bars-card-title">Composición del revenue — ¿adónde va cada $1.00?</div>
+          <div class="bars-cols">
+            <div>
+              <div class="bars-col-title a">Modelo A · In-house</div>
+              <div id="bars-a"></div>
+            </div>
+            <div>
+              <div class="bars-col-title b">Modelo B · Subcontrato</div>
+              <div id="bars-b"></div>
+            </div>
+          </div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-card-title">Benchmark de la industria (EE.UU. 2026)</div>
+          <p>
+            Según <strong>ISSA, Jobber y FieldCamp</strong>: labor representa 50–70% del COGS · overhead in-house 20–30% sobre labor · EBITDA empresas consolidadas de limpieza de oficinas: <strong>16–22%</strong> · Gross Margin típico: <strong>40–55%</strong> antes de overhead.
+          </p>
+        </div>
+      </div>
+
+      <!-- FORMULAS tab -->
+      <div id="tab-formulas" style="display:none">
+        <div class="formula-strip">
+          <div class="formula-strip-title">Fórmulas completas · ambos modelos</div>
+          <div class="formula-grid">
+            <div>
+              <div class="formula-col-label a">Modelo A — In-house</div>
+              <div class="formula-line"><span class="hl">labor_cost</span> =<br>hours × wage × <span class="hl2">1.30</span></div>
+              <div class="formula-line"><span class="hl">supplies</span> = labor_cost × supplies%</div>
+              <div class="formula-line"><span class="hl">COGS</span> = labor_cost + supplies</div>
+              <div class="formula-line"><span class="hl">overhead</span> = labor_cost × OH%</div>
+              <div class="formula-line"><span class="hl">Revenue</span> =<br>(COGS + overhead) × (1 + <span class="hl2">markup</span>)</div>
+              <div class="formula-line"><span class="hl">Gross Profit</span> = Revenue − COGS<br><span class="hl">GP%</span> = GP / Revenue</div>
+              <div class="formula-line"><span class="hl">EBITDA</span> = Revenue − COGS − overhead<br><span class="hl">EBITDA%</span> = EBITDA / Revenue</div>
+            </div>
+            <div>
+              <div class="formula-col-label b">Modelo B — Subcontrato</div>
+              <div class="formula-line"><span class="hl">sub_rate</span> = wage × 1.30<br>  × (1 + sub_OH%)<br>  × (1 + sub_profit%)</div>
+              <div class="formula-line"><span class="hl">COGS</span> = hours × sub_rate<br><span style="font-size:10px; color:#556">↑ ya incluye burden + overhead del sub</span></div>
+              <div class="formula-line"><span class="hl">overhead</span> = COGS × own_OH%<br><span style="font-size:10px; color:#556">↓ mucho menor sin nómina directa</span></div>
+              <div class="formula-line"><span class="hl">Revenue</span> =<br>(COGS + overhead) × (1 + <span class="hl3">markup</span>)<br><span style="font-size:10px; color:#556">markup menor porque COGS ya es mayor</span></div>
+              <div class="formula-line"><span class="hl">Gross Profit</span> = Revenue − COGS<br><span class="hl">GP%</span> = GP / Revenue</div>
+              <div class="formula-line"><span class="hl">EBITDA</span> = Revenue − COGS − overhead<br><span class="hl">EBITDA%</span> = EBITDA / Revenue</div>
+            </div>
+          </div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-card-title">Labor Burden Multiplier · 1.30</div>
+          <p>En EE.UU., el costo real de un empleado es su wage × 1.25–1.35. Incluye: <strong>FICA (7.65%)</strong> · Federal Unemployment (FUTA) · State Unemployment (SUTA) · Workers' Compensation · General Liability prorrateada. El modelo usa 1.30 como valor central del rango industria.</p>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<div class="footer">
+  Benchmarks: ISSA · Jobber · FieldCamp · CleanCraft (EE.UU. 2025–2026) &nbsp;·&nbsp;
+  Uso interno — modelo de costeo para limpieza comercial de oficinas
+</div>
+
+<script>
+  const burden = 1.30;
+  let currentTab = 'kpis';
+
+  function setTab(t) {
+    currentTab = t;
+    ['kpis','compare','bars','formulas'].forEach(id => {
+      document.getElementById('tab-' + id).style.display = id === t ? 'block' : 'none';
+    });
+    document.querySelectorAll('.tab').forEach((b, i) => {
+      const tabs = ['kpis','compare','bars','formulas'];
+      b.classList.toggle('active', tabs[i] === t);
+    });
+    calculate();
+  }
+
+  function fmt(n) {
+    return '$' + Math.round(n).toLocaleString('en-US');
+  }
+  function pct(n) { return (n * 100).toFixed(1) + '%'; }
+  function fmtHr(n) { return '$' + n.toFixed(2) + '/hr'; }
+
+  function calculate() {
+    const wage = +document.getElementById('wage').value;
+    const hours = +document.getElementById('hours').value;
+    const supPct = +document.getElementById('supplies').value / 100;
+    const ohAPct = +document.getElementById('oh-a').value / 100;
+    const mkA = +document.getElementById('mk-a').value / 100;
+    const ohSubPct = +document.getElementById('oh-sub').value / 100;
+    const profitSubPct = +document.getElementById('profit-sub').value / 100;
+    const ohBPct = +document.getElementById('oh-b').value / 100;
+    const mkB = +document.getElementById('mk-b').value / 100;
+
+    // MODEL A
+    const aLaborHr = wage * burden;
+    const aLabor = hours * aLaborHr;
+    const aSupplies = aLabor * supPct;
+    const aCogs = aLabor + aSupplies;
+    const aOH = aLabor * ohAPct;
+    const aRev = (aCogs + aOH) * (1 + mkA);
+    const aGP = aRev - aCogs;
+    const aGPpct = aGP / aRev;
+    const aEbitda = aRev - aCogs - aOH;
+    const aEbitdaPct = aEbitda / aRev;
+
+    // MODEL B
+    const bSubHr = wage * burden * (1 + ohSubPct) * (1 + profitSubPct);
+    const bCogs = hours * bSubHr;
+    const bOH = bCogs * ohBPct;
+    const bRev = (bCogs + bOH) * (1 + mkB);
+    const bGP = bRev - bCogs;
+    const bGPpct = bGP / bRev;
+    const bEbitda = bRev - bCogs - bOH;
+    const bEbitdaPct = bEbitda / bRev;
+
+    if (currentTab === 'kpis') {
+      document.getElementById('a-labor-hr').textContent = fmtHr(aLaborHr);
+      document.getElementById('a-rev').textContent = fmt(aRev);
+      document.getElementById('a-gp').textContent = fmt(aGP);
+      document.getElementById('a-gp-pct').textContent = pct(aGPpct);
+      document.getElementById('a-ebitda').textContent = fmt(aEbitda);
+      document.getElementById('a-ebitda-pct').textContent = pct(aEbitdaPct);
+      document.getElementById('a-cogs').textContent = fmt(aCogs);
+      document.getElementById('a-oh').textContent = fmt(aOH);
+      document.getElementById('b-sub-hr').textContent = fmtHr(bSubHr);
+      document.getElementById('b-rev').textContent = fmt(bRev);
+      document.getElementById('b-gp').textContent = fmt(bGP);
+      document.getElementById('b-gp-pct').textContent = pct(bGPpct);
+      document.getElementById('b-ebitda').textContent = fmt(bEbitda);
+      document.getElementById('b-ebitda-pct').textContent = pct(bEbitdaPct);
+      document.getElementById('b-cogs').textContent = fmt(bCogs);
+      document.getElementById('b-oh').textContent = fmt(bOH);
+
+      const revDiff = ((bRev - aRev) / aRev * 100).toFixed(1);
+      const gpDiff = ((bGPpct - aGPpct) * 100).toFixed(1);
+      const ebitdaDiff = ((bEbitdaPct - aEbitdaPct) * 100).toFixed(1);
+      const ohDiff = ((bOH - aOH) / aOH * 100).toFixed(0);
+      document.getElementById('insight-text').innerHTML =
+        'Con subcontratación el revenue es <strong>' + (bRev >= aRev ? '+' : '') + revDiff + '%</strong> vs. in-house. ' +
+        'La GP% varía <strong>' + (parseFloat(gpDiff) >= 0 ? '+' : '') + gpDiff + ' pp</strong> porque el sub absorbió el spread que era tu overhead. ' +
+        'Sin embargo, tu overhead propio cae <strong>' + ohDiff + '%</strong>, y el EBITDA% ' +
+        (parseFloat(ebitdaDiff) >= 0 ? 'mejora <strong>+' + ebitdaDiff + ' pp</strong>.' : 'varía <strong>' + ebitdaDiff + ' pp</strong>.') +
+        ' <strong>Subcontratar redistribuye costos, no destruye márgenes.</strong>';
+    }
+
+    if (currentTab === 'compare') {
+      const maxRev = Math.max(aRev, bRev);
+      const maxGP = Math.max(aGP, bGP);
+      const maxEbitda = Math.max(aEbitda, bEbitda);
+      const maxOH = Math.max(aOH, bOH);
+      const maxSubHr = Math.max(aLaborHr, bSubHr);
+
+      const rows = [
+        { label: 'Revenue / mes', a: { v: fmt(aRev), w: aRev/maxRev }, b: { v: fmt(bRev), w: bRev/maxRev } },
+        { label: 'Gross Profit', a: { v: fmt(aGP) + ' (' + pct(aGPpct) + ')', w: aGP/maxGP }, b: { v: fmt(bGP) + ' (' + pct(bGPpct) + ')', w: bGP/maxGP } },
+        { label: 'EBITDA', a: { v: fmt(aEbitda) + ' (' + pct(aEbitdaPct) + ')', w: aEbitda/maxEbitda }, b: { v: fmt(bEbitda) + ' (' + pct(bEbitdaPct) + ')', w: bEbitda/maxEbitda } },
+        { label: 'Overhead propio', a: { v: fmt(aOH), w: aOH/maxOH }, b: { v: fmt(bOH), w: bOH/maxOH } },
+        { label: 'Costo / hr efectivo', a: { v: fmtHr(aLaborHr), w: aLaborHr/maxSubHr }, b: { v: fmtHr(bSubHr), w: bSubHr/maxSubHr } },
+      ];
+      document.getElementById('compare-rows').innerHTML = rows.map(r => `
+        <div class="compare-row">
+          <span class="compare-row-label">${r.label}</span>
+          <div class="compare-bars">
+            <div class="compare-bar-wrap">
+              <span class="compare-bar-tag a">A</span>
+              <div class="compare-track"><div class="compare-fill-a" style="width:${(r.a.w*100).toFixed(1)}%"></div></div>
+              <span class="compare-val">${r.a.v}</span>
+            </div>
+            <div class="compare-bar-wrap">
+              <span class="compare-bar-tag b">B</span>
+              <div class="compare-track"><div class="compare-fill-b" style="width:${(r.b.w*100).toFixed(1)}%"></div></div>
+              <span class="compare-val">${r.b.v}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    if (currentTab === 'bars') {
+      const barsA = [
+        { label: 'Labor (COGS)', p: aLabor/aRev, c: '#00b8ff' },
+        { label: 'Insumos', p: aSupplies/aRev, c: '#00e5a0' },
+        { label: 'Overhead', p: aOH/aRev, c: '#f0a500' },
+        { label: 'EBITDA', p: aEbitda/aRev, c: '#7fff6a' },
+      ];
+      const barsB = [
+        { label: 'Costo sub (COGS)', p: bCogs/bRev, c: '#f0a500' },
+        { label: 'Tu overhead', p: bOH/bRev, c: '#e06060' },
+        { label: 'EBITDA', p: bEbitda/bRev, c: '#7fff6a' },
+      ];
+      document.getElementById('bars-a').innerHTML = barsA.map(i => `
+        <div class="bar-row">
+          <span class="bar-row-label">${i.label}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(0,Math.min(100,i.p*100)).toFixed(1)}%; background:${i.c}"></div></div>
+          <span class="bar-pct">${(i.p*100).toFixed(1)}%</span>
+        </div>
+      `).join('');
+      document.getElementById('bars-b').innerHTML = barsB.map(i => `
+        <div class="bar-row">
+          <span class="bar-row-label">${i.label}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(0,Math.min(100,i.p*100)).toFixed(1)}%; background:${i.c}"></div></div>
+          <span class="bar-pct">${(i.p*100).toFixed(1)}%</span>
+        </div>
+      `).join('');
+    }
+  }
+
+  const sliders = [
+    { id: 'wage', out: 'wage-out', fmt: v => '$' + v },
+    { id: 'hours', out: 'hours-out', fmt: v => v + ' h' },
+    { id: 'supplies', out: 'supplies-out', fmt: v => v + '%' },
+    { id: 'oh-a', out: 'oh-a-out', fmt: v => v + '%' },
+    { id: 'mk-a', out: 'mk-a-out', fmt: v => v + '%' },
+    { id: 'oh-sub', out: 'oh-sub-out', fmt: v => v + '%' },
+    { id: 'profit-sub', out: 'profit-sub-out', fmt: v => v + '%' },
+    { id: 'oh-b', out: 'oh-b-out', fmt: v => v + '%' },
+    { id: 'mk-b', out: 'mk-b-out', fmt: v => v + '%' },
+  ];
+  sliders.forEach(s => {
+    document.getElementById(s.id).addEventListener('input', function() {
+      document.getElementById(s.out).textContent = s.fmt(this.value);
+      calculate();
+    });
+  });
+
+  calculate();
+</script>
+</body>
+</html>
